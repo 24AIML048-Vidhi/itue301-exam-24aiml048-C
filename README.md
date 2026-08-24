@@ -1,1 +1,5 @@
-# itue301-exam-24aiml048-C
+# ITUE301 Exam
+
+24AIML048 - Vidhi Patel
+
+[Your other README content here]

@@ -56,11 +56,11 @@ npm run dev
 
 Open `http://localhost:5173`. The frontend API URL is configured in the root `.env` as `VITE_API_URL=http://localhost:5000`.
 
-Create a patient account from the login page, or sign in using an existing patient account. Doctor credentials are listed above. Registration always creates a `patient`; it ignores any role supplied by a client.
+The login page now asks the user to choose **Patient**, **Doctor**, or **Admin** before signing in. The selected role is checked against the role stored on the account by the backend; selecting a different role returns HTTP 403 and does not issue a token. Patient registration is available from the same page and always creates a `patient`; doctor and admin accounts are provisioned by the clinic and cannot self-register.
 
 ## 3. Implemented frontend requirements
 
-- Login/registration, Book Appointment, My Appointments and lazy-loaded Doctor Panel.
+- Role-selecting login for Patient, Doctor and Admin, patient registration, Book Appointment, My Appointments, and lazy-loaded Doctor/Admin workspaces.
 - React Router protected routes; Doctor Panel requires the `doctor` role.
 - Global AuthContext stores `{ user, token, role }` and exposes `login()` / `logout()`.
 - Reusable `AppointmentCard` displays appointment number, doctor, date (`DD/MM/YYYY`), slot, visit type, status badge and fee. VIDEO tag is shown only for video visits; Cancel is shown only for booked visits.
@@ -179,3 +179,44 @@ With three backend instances, `node-cache` is local to each process, so instance
 - Create a doctor user by running the seed script; the public registration endpoint intentionally cannot assign privileged roles.
 - `PATCH /api/v1/doctors/:id` toggles availability by default; optionally send `{ "isAvailable": false }`.
 - Keep `server/.env` private and never commit real secrets.
+
+## Role-based accounts and Admin View (updated)
+
+MediSlot now has three role-based workspaces. The sign-in page presents three selectable role cards; the selected role is validated server-side against the account record before a JWT is issued:
+
+- **Patient:** self-registers, books appointments, filters appointment history and cancels eligible bookings.
+- **Doctor:** signs in using a seeded doctor account, views the appointment work queue and advances visit status.
+- **Admin:** signs in using a seeded administrator account and opens `/admin` to see clinic statistics, recent appointment activity, doctor availability/fees and recently registered accounts. The dashboard API is protected by both `authGuard` and `authorize('admin')`.
+
+### Demo accounts
+
+Run `cd server && npm run seed` after configuring `server/.env`.
+
+| Role | Email | Password |
+|---|---|---|
+| Doctor | `doctor@medislot.com` | `Doctor@123` |
+| Admin | `admin@medislot.com` | `Admin@123` |
+
+Patients create their own accounts from the login screen. The public registration endpoint always assigns `patient`; clients cannot self-assign doctor or admin privileges. For a real deployment, change the demo passwords immediately and provision staff accounts securely.
+
+### Backend environment
+
+Create `server/.env` (not the Vite root `.env`) with:
+
+```env
+PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/medislot
+JWT_SECRET=replace_with_a_long_random_secret
+CLIENT_URL=http://localhost:5173
+```
+
+The new admin endpoint is `GET /api/v1/admin/dashboard` and requires an admin JWT.
+
+## Account creation and role selection
+
+The authentication screen includes a role selector on both Sign In and Create Account. During account creation, users can select Patient, Doctor, or Admin. Patient accounts can self-register. Doctor and Admin selections display an authorization message and cannot be self-registered; these accounts must be provisioned by the clinic administrator. This is intentional: the API's `/api/v1/auth/register` endpoint always assigns the `patient` role and ignores any client-supplied role, preventing privilege escalation. During sign-in, the selected role must match the role stored on the account.
+
+
+### Role-based account registration
+
+The Create Account screen supports Patient, Doctor and Admin roles. Patient registration is open. Doctor and Admin registration requires the matching server-side authorization code configured as `DOCTOR_REGISTRATION_CODE` and `ADMIN_REGISTRATION_CODE` in `server/.env`. Change these demo values before deployment and share them only with authorized staff. Doctor registration also creates a Doctor directory profile using the submitted specialization and consultation fee.

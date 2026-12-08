@@ -10,8 +10,8 @@ export function AuthProvider({ children }) {
     if (auth.token) localStorage.setItem('medislot_auth', JSON.stringify(auth))
     else localStorage.removeItem('medislot_auth')
   }, [auth])
-  const login = async (email, password) => {
-    const data = await api.login(email, password)
+  const login = async (email, password, role) => {
+    const data = await api.login(email, password, role)
     const next = { user: data.user, token: data.token, role: data.user.role }
     setAuth(next); return next
   }

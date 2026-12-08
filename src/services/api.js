@@ -10,12 +10,13 @@ async function request(path, options = {}) {
   return data
 }
 export const api = {
-  login: (email, password) => request('/api/v1/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  login: (email, password, role) => request('/api/v1/auth/login', { method: 'POST', body: JSON.stringify({ email, password, role }) }),
   register: payload => request('/api/v1/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   doctors: async () => { const d = await request('/api/v1/doctors'); return d.doctors || d.data || d },
   myAppointments: async () => { const d = await request('/api/v1/appointments/my'); return d.appointments || d.data || d },
   doctorAppointments: async () => { const d = await request('/api/v1/appointments/doctor'); return d.appointments || d.data || d },
   bookAppointment: async payload => { const d = await request('/api/v1/appointments', { method: 'POST', body: JSON.stringify(payload) }); return d.appointment || d.data || d },
   cancelAppointment: async id => { const d = await request(`/api/v1/appointments/${id}/cancel`, { method: 'PATCH' }); return d.appointment || d.data || d },
-  updateAppointmentStatus: async (id, status) => { const d = await request(`/api/v1/appointments/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }); return d.appointment || d.data || d }
+  updateAppointmentStatus: async (id, status) => { const d = await request(`/api/v1/appointments/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }); return d.appointment || d.data || d },
+  adminDashboard: async () => request('/api/v1/admin/dashboard')
 }

@@ -1,46 +1,133 @@
-const API_URL = import.meta.env.VITE_API_URL?.replace(/\/+$/, '')
 
-export async function apiRequest(path, { method = 'GET', token, body, headers = {} } = {}) {
-  if (!API_URL) throw new Error('VITE_API_URL is not configured. Set it in the frontend .env file.')
+const APPOINTMENTS_KEY = 'medislot_appointments'
 
-  let response
+const doctors = [
+  {
+    id: 'D001',
+    name: 'Dr. Rahul Sharma',
+    specialization: 'Cardiologist',
+    consultationFee: 800,
+    isAvailable: true
+  },
+  {
+    id: 'D002',
+    name: 'Dr. Priya Patel',
+    specialization: 'Dermatologist',
+    consultationFee: 600,
+    isAvailable: true
+  },
+  {
+    id: 'D003',
+    name: 'Dr. Amit Shah',
+    specialization: 'Neurologist',
+    consultationFee: 1000,
+    isAvailable: true
+  },
+  {
+    id: 'D004',
+    name: 'Dr. Neha Mehta',
+    specialization: 'Pediatrician',
+    consultationFee: 500,
+    isAvailable: true
+  }
+]
+
+function getAppointments() {
   try {
-    response = await fetch(`${API_URL}${path}`, {
-      method,
-      headers: {
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...headers,
-      },
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-    })
-  } catch (cause) {
-    if (cause?.name === 'AbortError') throw cause
-    throw new Error(`Could not reach the MediSlot API at ${API_URL}. Check that the backend is running and allows this frontend origin.`)
+    return JSON.parse(
+      localStorage.getItem(APPOINTMENTS_KEY)
+    ) || []
+  } catch {
+    return []
   }
+}
 
-  const text = await response.text()
-  let data = null
-  try { data = text ? JSON.parse(text) : null } catch { data = text }
-  if (!response.ok) {
-    const message = data?.message || data?.detail || (typeof data === 'string' && data) ||
-      (response.status === 401 ? 'Invalid email or password.' : `Request failed (${response.status})`)
-    const error = new Error(message)
-    error.status = response.status
-    if (response.status === 401 && token) {
-      window.dispatchEvent(new Event('medislot:unauthorized'))
-      error.message = 'Your session has expired. Please sign in again.'
-    }
-    throw error
-  }
-  return data
+function saveAppointments(appointments) {
+  localStorage.setItem(
+    APPOINTMENTS_KEY,
+    JSON.stringify(appointments)
+  )
 }
 
 export const api = {
-  login: (credentials) => apiRequest('/api/v1/auth/login', { method: 'POST', body: credentials }),
-  doctors: (token) => apiRequest('/api/v1/doctors', { token }),
-  bookAppointment: (payload, token) => apiRequest('/api/v1/appointments', { method: 'POST', body: payload, token }),
-  myAppointments: (token) => apiRequest('/api/v1/appointments/my', { token }),
-  cancelAppointment: (id, token) => apiRequest(`/api/v1/appointments/${id}/cancel`, { method: 'PATCH', token }),
-  doctorAppointments: (token) => apiRequest('/api/v1/appointments/doctor', { token }),
+  async doctors() {
+    return doctors
+  },
+
+  async myAppointments() {
+    return getAppointments()
+  },
+
+  async bookAppointment(payload, user) {
+    const appointments = getAppointments()
+
+    const doctor = doctors.find(
+      d => d.id === payload.doctorId
+    )
+
+    if (!doctor) {
+      throw new Error('Please select a valid doctor.')
+    }
+
+    const slotTaken = appointments.some(a =>
+      a.doctorId === payload.doctorId &&
+      a.date === payload.date &&
+      a.timeSlot === payload.timeSlot &&
+      a.status !== 'cancelled'
+    )
+
+    if (slotTaken) {
+      throw new Error(
+        'This time slot is already booked. Please select another slot.'
+      )
+    }
+
+    const appointment = {
+      id: Date.now().toString(),
+      appointmentNo: `MED${Date.now().toString().slice(-6)}`,
+      patientId: user?.id || 'guest',
+      doctorId: doctor.id,
+      doctorName: doctor.name,
+      specialization: doctor.specialization,
+      date: payload.date,
+      timeSlot: payload.timeSlot,
+      visitType: payload.visitType,
+      status: 'booked',
+      fee: payload.visitType === 'video'
+        ? Math.round(doctor.consultationFee * 0.8)
+        : doctor.consultationFee
+    }
+
+    appointments.push(appointment)
+    saveAppointments(appointments)
+
+    return appointment
+  },
+
+  async cancelAppointment(id) {
+    const appointments = getAppointments()
+
+    let updatedAppointment = null
+
+    const updated = appointments.map(a => {
+      if (String(a.id) === String(id)) {
+        updatedAppointment = {
+          ...a,
+          status: 'cancelled'
+        }
+
+        return updatedAppointment
+      }
+
+      return a
+    })
+
+    saveAppointments(updated)
+
+    if (!updatedAppointment) {
+      throw new Error('Appointment not found.')
+    }
+
+    return updatedAppointment
+  }
 }

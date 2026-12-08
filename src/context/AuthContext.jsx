@@ -4,22 +4,22 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useCallback,
   useState
 } from 'react'
 
 const AuthContext = createContext(null)
+
 const STORAGE_KEY = 'medislot_auth'
 
 export function AuthProvider({ children }) {
   const [auth, setAuth] = useState(() => {
     try {
-      return (
-        JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
-          user: null,
-          token: null,
-          role: null
-        }
-      )
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+        user: null,
+        token: null,
+        role: null
+      }
     } catch {
       return {
         user: null,
@@ -29,7 +29,6 @@ export function AuthProvider({ children }) {
     }
   })
 
-  // Save login information in localStorage
   useEffect(() => {
     if (auth.token) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(auth))
@@ -38,44 +37,37 @@ export function AuthProvider({ children }) {
     }
   }, [auth])
 
-  // Demo login: no backend or password verification
-  const login = async (email, password) => {
+  const login = useCallback(async (email, password) => {
     const user = {
-      id: 'demo-user',
-      name: email?.trim()
-        ? email.split('@')[0]
-        : 'Guest User',
-      email: email?.trim() || 'guest@medislot.local',
+      id: Date.now().toString(),
+      name: email?.split('@')[0] || 'Guest',
+      email: email || 'guest@medislot.local',
       role: 'patient'
     }
 
     const next = {
       user,
-      token: 'medislot-demo-token',
+      token: 'frontend-demo-token',
       role: 'patient'
     }
 
     setAuth(next)
     return next
-  }
+  }, [])
 
-  // Logout
-  const logout = () => {
+  const logout = useCallback(() => {
     setAuth({
       user: null,
       token: null,
       role: null
     })
-  }
+  }, [])
 
-  const value = useMemo(
-    () => ({
-      ...auth,
-      login,
-      logout
-    }),
-    [auth]
-  )
+  const value = useMemo(() => ({
+    ...auth,
+    login,
+    logout
+  }), [auth, login, logout])
 
   return (
     <AuthContext.Provider value={value}>

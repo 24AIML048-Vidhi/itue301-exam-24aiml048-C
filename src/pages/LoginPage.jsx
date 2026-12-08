@@ -1,42 +1,30 @@
 
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
 
   const { login } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
 
-  const submit = async (event) => {
+  const submit = async event => {
     event.preventDefault()
     setError('')
-    setLoading(true)
+
+    if (!email.trim()) {
+      setError('Please enter your email address.')
+      return
+    }
 
     try {
-      // Demo login: use the entered details without validating them.
-      const result = await login(
-        email.trim() || 'guest@medislot.local',
-        password || 'demo123'
-      )
-
-      navigate(
-        location.state?.from?.pathname ||
-          (result?.role === 'doctor' ? '/doctor' : '/book'),
-        { replace: true }
-      )
-    } catch (err) {
-      setError(
-        err.message ||
-          'Login failed. Please check your authentication settings.'
-      )
-    } finally {
-      setLoading(false)
+      await login(email, password)
+      navigate('/book', { replace: true })
+    } catch {
+      setError('Unable to login.')
     }
   }
 
@@ -44,45 +32,32 @@ export default function LoginPage() {
     <main className="auth-layout">
       <section className="auth-intro">
         <div className="eyebrow">CARE, WITHOUT THE WAIT</div>
-
         <h1>
-          Your health.
-          <br />
+          Your health.<br />
           <span>On your schedule.</span>
         </h1>
-
         <p>
-          Book trusted specialists, manage appointments and stay connected
-          to your care team — all in one place.
+          Book trusted specialists and manage appointments
+          in one place.
         </p>
-
-        <div className="intro-note">
-          <span>✚</span>
-          <div>
-            <strong>Simple appointment management</strong>
-            <small>
-              Find a doctor and choose a time that works for you.
-            </small>
-          </div>
-        </div>
       </section>
 
       <section className="login-card">
         <div className="card-icon">✚</div>
-
-        <h2>Welcome</h2>
+        <h2>Welcome to MediSlot</h2>
         <p className="muted">
-          Continue to MediSlot — demo access enabled
+          Enter any email and password to continue.
         </p>
 
         <form onSubmit={submit}>
           <label>
             Email address
             <input
-              type="text"
+              type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter any email (optional)"
+              onChange={e => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              required
             />
           </label>
 
@@ -91,29 +66,17 @@ export default function LoginPage() {
             <input
               type="password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter anything (optional)"
+              onChange={e => setPassword(e.target.value)}
+              placeholder="Enter any password"
             />
           </label>
 
-          {error && (
-            <div className="alert error">
-              {error}
-            </div>
-          )}
+          {error && <div className="alert error">{error}</div>}
 
-          <button
-            type="submit"
-            className="button button-primary full"
-            disabled={loading}
-          >
-            {loading ? 'Opening MediSlot...' : 'Continue to MediSlot'}
+          <button className="button button-primary full">
+            Continue
           </button>
         </form>
-
-        <p className="muted">
-          Demo mode: enter any details to continue.
-        </p>
       </section>
     </main>
   )

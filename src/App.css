@@ -182,3 +182,28 @@
     border-right-color: var(--border);
   }
 }
+
+.filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 20px 0 24px;
+}
+
+.filters-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 190px;
+  font-weight: 600;
+}
+
+.filters-row select {
+  min-width: 190px;
+  padding: 11px 12px;
+  border: 1px solid #dce2ea;
+  border-radius: 9px;
+  background: white;
+  color: #263247;
+  font: inherit;
+}

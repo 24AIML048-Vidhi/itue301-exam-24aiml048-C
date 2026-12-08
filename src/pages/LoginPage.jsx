@@ -1,84 +1,9 @@
-
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-
 export default function LoginPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-
-  const { login } = useAuth()
-  const navigate = useNavigate()
-
-  const submit = async event => {
-    event.preventDefault()
-    setError('')
-
-    if (!email.trim()) {
-      setError('Please enter your email address.')
-      return
-    }
-
-    try {
-      await login(email, password)
-      navigate('/book', { replace: true })
-    } catch {
-      setError('Unable to login.')
-    }
-  }
-
-  return (
-    <main className="auth-layout">
-      <section className="auth-intro">
-        <div className="eyebrow">CARE, WITHOUT THE WAIT</div>
-        <h1>
-          Your health.<br />
-          <span>On your schedule.</span>
-        </h1>
-        <p>
-          Book trusted specialists and manage appointments
-          in one place.
-        </p>
-      </section>
-
-      <section className="login-card">
-        <div className="card-icon">✚</div>
-        <h2>Welcome to MediSlot</h2>
-        <p className="muted">
-          Enter any email and password to continue.
-        </p>
-
-        <form onSubmit={submit}>
-          <label>
-            Email address
-            <input
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              required
-            />
-          </label>
-
-          <label>
-            Password
-            <input
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="Enter any password"
-            />
-          </label>
-
-          {error && <div className="alert error">{error}</div>}
-
-          <button className="button button-primary full">
-            Continue
-          </button>
-        </form>
-      </section>
-    </main>
-  )
+ const [email,setEmail]=useState(''); const [password,setPassword]=useState(''); const [name,setName]=useState(''); const [phone,setPhone]=useState(''); const [register,setRegister]=useState(false); const [error,setError]=useState(''); const [busy,setBusy]=useState(false)
+ const {login,register:registerUser}=useAuth(); const navigate=useNavigate()
+ const submit=async e=>{e.preventDefault();setError('');setBusy(true);try{if(register){await registerUser({name,email,password,phone});setRegister(false);setError('Registration successful. Please sign in.')}else{const auth=await login(email,password);navigate(auth.role==='doctor'?'/doctor':'/book',{replace:true})}}catch(err){setError(err.message||'Authentication failed.')}finally{setBusy(false)}}
+ return <main className="auth-layout"><section className="auth-intro"><div className="eyebrow">CARE, WITHOUT THE WAIT</div><h1>Your health.<br/><span>On your schedule.</span></h1><p>Book trusted specialists and manage appointments in one place.</p></section><section className="login-card"><div className="card-icon">✚</div><h2>{register?'Create patient account':'Welcome to MediSlot'}</h2><p className="muted">{register?'Register to book and track appointments.':'Sign in with your registered account.'}</p><form onSubmit={submit}>{register&&<><label>Full name<input value={name} onChange={e=>setName(e.target.value)} required/></label><label>Phone (10 digits)<input value={phone} onChange={e=>setPhone(e.target.value)} pattern="[0-9]{10}" required/></label></>}<label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} minLength="6" required/></label>{error&&<div className="alert error">{error}</div>}<button className="button button-primary full" disabled={busy}>{busy?'Please wait…':register?'Create account':'Sign in'}</button></form><button className="text-button" type="button" onClick={()=>{setRegister(v=>!v);setError('')}}>{register?'Already registered? Sign in':'New patient? Create an account'}</button></section></main>
 }
-

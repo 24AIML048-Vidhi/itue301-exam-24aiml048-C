@@ -1,87 +1,27 @@
-
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useCallback,
-  useState
-} from 'react'
-
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { api } from '../services/api'
 const AuthContext = createContext(null)
-
-const STORAGE_KEY = 'medislot_auth'
-
+const EMPTY = { user: null, token: null, role: null }
 export function AuthProvider({ children }) {
   const [auth, setAuth] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
-        user: null,
-        token: null,
-        role: null
-      }
-    } catch {
-      return {
-        user: null,
-        token: null,
-        role: null
-      }
-    }
+    try { return JSON.parse(localStorage.getItem('medislot_auth')) || EMPTY } catch { return EMPTY }
   })
-
   useEffect(() => {
-    if (auth.token) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(auth))
-    } else {
-      localStorage.removeItem(STORAGE_KEY)
-    }
+    if (auth.token) localStorage.setItem('medislot_auth', JSON.stringify(auth))
+    else localStorage.removeItem('medislot_auth')
   }, [auth])
-
-  const login = useCallback(async (email, password) => {
-    const user = {
-      id: Date.now().toString(),
-      name: email?.split('@')[0] || 'Guest',
-      email: email || 'guest@medislot.local',
-      role: 'patient'
-    }
-
-    const next = {
-      user,
-      token: 'frontend-demo-token',
-      role: 'patient'
-    }
-
-    setAuth(next)
-    return next
-  }, [])
-
-  const logout = useCallback(() => {
-    setAuth({
-      user: null,
-      token: null,
-      role: null
-    })
-  }, [])
-
-  const value = useMemo(() => ({
-    ...auth,
-    login,
-    logout
-  }), [auth, login, logout])
-
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  )
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext)
-
-  if (!context) {
-    throw new Error('useAuth must be used inside AuthProvider')
+  const login = async (email, password) => {
+    const data = await api.login(email, password)
+    const next = { user: data.user, token: data.token, role: data.user.role }
+    setAuth(next); return next
   }
-
-  return context
+  const register = async payload => api.register(payload)
+  const logout = () => setAuth(EMPTY)
+  const value = useMemo(() => ({ ...auth, login, register, logout }), [auth])
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+export function useAuth() {
+  const value = useContext(AuthContext)
+  if (!value) throw new Error('useAuth must be used inside AuthProvider')
+  return value
 }

@@ -1,7 +1,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import AppointmentCard from '../components/AppointmentCard'
-import { api } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 
 const STATUSES = [
@@ -19,6 +18,8 @@ const VISIT_TYPES = [
   'video'
 ]
 
+const STORAGE_KEY = 'medislot_appointments'
+
 export default function MyAppointmentsPage() {
   const { user } = useAuth()
 
@@ -29,39 +30,30 @@ export default function MyAppointmentsPage() {
   const [status, setStatus] = useState('All')
   const [type, setType] = useState('All')
 
+  // Load appointments from localStorage
   useEffect(() => {
-    let active = true
+    setLoading(true)
+    setError('')
 
-    const loadAppointments = async () => {
-      setLoading(true)
-      setError('')
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(STORAGE_KEY) || '[]'
+      )
 
-      try {
-        const data = await api.myAppointments()
+      const patientAppointments = saved.filter(
+        a => String(a.patientId) === String(user?.id)
+      )
 
-        if (active) {
-          setAppointments(
-            data.filter(a => a.patientId === user?.id)
-          )
-        }
-      } catch {
-        if (active) {
-          setError(
-            'Unable to load your appointments. Please try again.'
-          )
-        }
-      } finally {
-        if (active) setLoading(false)
-      }
+      setAppointments(patientAppointments)
+    } catch {
+      setError('Unable to load your appointments.')
+      setAppointments([])
+    } finally {
+      setLoading(false)
     }
+  }, [user?.id])
 
-    loadAppointments()
-
-    return () => {
-      active = false
-    }
-  }, [user])
-
+  // Filter appointments
   const filteredAppointments = useMemo(() => {
     return appointments.filter(a =>
       (status === 'All' || a.status === status) &&
@@ -69,17 +61,35 @@ export default function MyAppointmentsPage() {
     )
   }, [appointments, status, type])
 
-  const handleCancel = async id => {
+  // Cancel appointment
+  const handleCancel = id => {
     try {
-      const updated = await api.cancelAppointment(id)
+      const saved = JSON.parse(
+        localStorage.getItem(STORAGE_KEY) || '[]'
+      )
+
+      const updated = saved.map(a =>
+        String(a.id) === String(id)
+          ? { ...a, status: 'cancelled' }
+          : a
+      )
+
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(updated)
+      )
 
       setAppointments(current =>
         current.map(a =>
-          a.id === id ? updated : a
+          String(a.id) === String(id)
+            ? { ...a, status: 'cancelled' }
+            : a
         )
       )
-    } catch (err) {
-      setError(err.message)
+
+      setError('')
+    } catch {
+      setError('Unable to cancel appointment.')
     }
   }
 
@@ -117,7 +127,9 @@ export default function MyAppointmentsPage() {
         </label>
       </div>
 
-      {error && <div className="alert error">{error}</div>}
+      {error && (
+        <div className="alert error">{error}</div>
+      )}
 
       {loading ? (
         <div className="loading-state">

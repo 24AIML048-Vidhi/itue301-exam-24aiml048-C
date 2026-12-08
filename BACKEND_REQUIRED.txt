@@ -1,0 +1,7 @@
+BACKEND MISSING FROM UPLOADED ARCHIVE
+
+This archive contains the React/Vite frontend only. No backend source code or server is present.
+Frontend API base URL: http://localhost:5000
+Required backend: POST /api/v1/auth/login, GET /api/v1/doctors, POST /api/v1/appointments, GET /api/v1/appointments/my, PATCH /api/v1/appointments/:id/cancel, GET /api/v1/appointments/doctor
+The backend must listen on port 5000 and allow CORS origin http://localhost:5173.
+Upload the actual backend folder/archive to have it integrated and fixed.
